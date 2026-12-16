@@ -59,6 +59,7 @@ let main args =
                     TerminalBusTests.tests
                     TerminalDirectCommitTests.tests
                     TerminalGameplayStoreTests.tests
+                    GameplayHostTests.tests
                     TerminalRondelStoreTests.tests
                     RondelHostTests.tests
                     AccountingHostTests.tests

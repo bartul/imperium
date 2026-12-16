@@ -46,7 +46,7 @@ Last verified: 2026-10-11
   - `Imperium/Accounting/` — BC behavior specs in `namespace Imperium.UnitTests.Accounting`: `Context.fs` (type `Context` + companion `module Context.create`), `Assertions.fs`, `Specs.fs` (module `Imperium.UnitTests.Accounting.Specs`, hosts the private `runner` and `specifications`)
   - `Imperium/Gameplay/` — per-type unit tests (`GameIdTests.fs`, `NationIdTests.fs`, `PlayerIdTests.fs`, `PlayerRosterTests.fs`) plus CE-based behavior/query specs (`Context.fs`, `Assertions.fs`, `Specification.fs`, `QuerySpecification.fs`, in namespace `Imperium.UnitTests.Gameplay`); per-type test files carry the `Tests` suffix while their module names match the bare type (e.g. `module Imperium.UnitTests.Gameplay.GameId`)
   - `Imperium/Rondel/` — BC behavior specs in `namespace Imperium.UnitTests.Rondel`: `Board.fs` (`[<RequireQualifiedAccess>] Board.render` for state-as-board diagram), `Context.fs` (type `Context` + companion `module Context.create`), `Assertions.fs`, `Specs.fs` (module `Imperium.UnitTests.Rondel.Specs`, hosts the private `runner` and `specifications`)
-  - `Imperium.Terminal/` — mirrors `src/Imperium.Terminal` (`BusTests.fs`, `DirectCommitTests.fs`, `Gameplay/StoreTests.fs`, `Rondel/StoreTests.fs`, `Rondel/HostTests.fs`, `Accounting/HostTests.fs`)
+  - `Imperium.Terminal/` — mirrors `src/Imperium.Terminal` (`BusTests.fs`, `DirectCommitTests.fs`, `Gameplay/StoreTests.fs`, `Gameplay/HostTests.fs`, `Rondel/StoreTests.fs`, `Rondel/HostTests.fs`, `Accounting/HostTests.fs`)
   - `Main.fs` — entry point + native runner + markdown renderer; uses module abbreviations `Accounting = Imperium.UnitTests.Accounting.Specs` and `Rondel = Imperium.UnitTests.Rondel.Specs` so callers keep short BC names.
 - **Primitives module:** Foundational types with no `.fsi` file (intentionally public)
   - `Id` - Struct wrapping `Guid` with validation; provides `create`, `newId`, `value`, `toString`, `tryParse`, and mapper helpers
@@ -129,7 +129,9 @@ Last verified: 2026-10-11
   ├── SupervisedMailbox.fs      # Shared mailbox supervision helper for terminal hosts
   ├── DirectCommit.fs           # Generic direct (non-durable) save → publish → dispatch commit adapter
   ├── Gameplay/
-  │   └── Store.fs              # GameplayStore with InMemoryGameplayStore
+  │   ├── Store.fs              # GameplayStore with InMemoryGameplayStore
+  │   ├── GameplayDirectCommit.fs # One-line GameplayEffects wrapper over DirectCommit.create
+  │   └── Host.fs               # GameplayHost with MailboxProcessor; dispatches Rondel setup via DispatchToRondel thunk
   ├── Rondel/
   │   ├── Store.fs              # RondelStore with InMemoryRondelStore
   │   ├── RondelDirectCommit.fs # One-line RondelEffects wrapper over DirectCommit.create
@@ -379,6 +381,8 @@ let tests = testList "Accounting" (specifications |> List.map (SpecRunner.toExpe
     - load returns None for unknown game
     - save then load returns saved state
     - save overwrites existing state
+  - **Imperium.Terminal/Gameplay/HostTests.fs** (1 plumbing test with exponential backoff):
+    - wires command execution to domain
   - **Imperium.Terminal/Rondel/StoreTests.fs** (3 store tests):
     - load returns None for unknown game
     - save then load returns saved state
