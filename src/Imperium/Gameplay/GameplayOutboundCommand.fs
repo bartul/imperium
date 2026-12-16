@@ -13,5 +13,7 @@ module SetRondelToStartingPositionsOutboundCommand =
     let toContract
         (command: SetRondelToStartingPositionsOutboundCommand)
         : Contract.Rondel.SetToStartingPositionsCommand =
-        { GameId = command.GameId |> GameId.value
-          Nations = command.Nations |> Set.toArray |> Array.map NationId.toString }
+        {
+            GameId = command.GameId |> GameId.value
+            Nations = command.Nations |> Set.toArray |> Array.map NationId.toString
+        }

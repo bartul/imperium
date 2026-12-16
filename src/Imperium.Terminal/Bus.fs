@@ -57,4 +57,5 @@ module Bus =
                 let typedStore =
                     handlers.GetOrAdd(typeof<'T>, fun _ -> HandlerStore<'T>() :> obj) :?> HandlerStore<'T>
 
-                typedStore.Subscribe(handler) }
+                typedStore.Subscribe(handler)
+        }

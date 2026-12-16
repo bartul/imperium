@@ -14,7 +14,8 @@ open Imperium.UnitTests.Accounting.Assertions
 let private runner: SpecRunner<Context, NoState, NoState, AccountingCommand, unit> =
     { SpecRunner.empty with
         Execute = fun ctx cmd -> Accounting.execute ctx.Deps cmd |> Async.RunSynchronously
-        ClearEvents = fun ctx -> ctx.Events.Clear() }
+        ClearEvents = fun ctx -> ctx.Events.Clear()
+    }
 
 // ────────────────────────────────────────────────────────────────────────────────
 // Specs
@@ -25,23 +26,25 @@ let private specifications =
     let billingId = Id.newId ()
     let spec = specOn Context.create
 
-    [ spec "charging a nation for paid movement confirms payment" {
-          when_command (
-              ChargeNationForRondelMovement
-                  { GameId = gameId; Nation = "France"; Amount = Amount.unsafe 4; BillingId = billingId }
-          )
+    [
+        spec "charging a nation for paid movement confirms payment" {
+            when_command (
+                ChargeNationForRondelMovement
+                    { GameId = gameId; Nation = "France"; Amount = Amount.unsafe 4; BillingId = billingId }
+            )
 
-          expect "payment is confirmed" assertPaymentConfirmed
-          expect "payment confirmation matches requested invoice" (assertExactPaymentConfirmed gameId billingId)
-          expect "payment is not marked as failed" assertNoPaymentFailed
-      }
+            expect "payment is confirmed" assertPaymentConfirmed
+            expect "payment confirmation matches requested invoice" (assertExactPaymentConfirmed gameId billingId)
+            expect "payment is not marked as failed" assertNoPaymentFailed
+        }
 
-      spec "voiding a charge records no accounting outcome" {
-          when_command (VoidRondelCharge { GameId = Id.newId (); BillingId = Id.newId () })
+        spec "voiding a charge records no accounting outcome" {
+            when_command (VoidRondelCharge { GameId = Id.newId (); BillingId = Id.newId () })
 
-          expect "no accounting outcomes are published" (assertEventCount 0)
-          expect "payment is not marked as failed" assertNoPaymentFailed
-      } ]
+            expect "no accounting outcomes are published" (assertEventCount 0)
+            expect "payment is not marked as failed" assertNoPaymentFailed
+        }
+    ]
 
 let renderMarkdown
     (options: Markdown.RenderOptions)

@@ -104,9 +104,11 @@ module App =
         let gameMenu =
             new MenuBarItem(
                 "_Game",
-                [| mkMenuItem "_New Game" handleNewGame
-                   mkMenuItem "_End Game" handleEndGame
-                   mkMenuItem "_Quit" handleQuit |]
+                [|
+                    mkMenuItem "_New Game" handleNewGame
+                    mkMenuItem "_End Game" handleEndGame
+                    mkMenuItem "_Quit" handleQuit
+                |]
             )
 
         let moveMenuItems =

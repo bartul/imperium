@@ -21,16 +21,18 @@ module InMemoryRondelStore =
     let create () : RondelStore =
         let states = ConcurrentDictionary<Id, RondelState>()
 
-        { Load =
-            fun id ->
-                async {
-                    match states.TryGetValue(id) with
-                    | true, state -> return Some state
-                    | false, _ -> return None
-                }
-          Save =
-            fun state ->
-                async {
-                    states.[state.GameId] <- state
-                    return Ok()
-                } }
+        {
+            Load =
+                fun id ->
+                    async {
+                        match states.TryGetValue(id) with
+                        | true, state -> return Some state
+                        | false, _ -> return None
+                    }
+            Save =
+                fun state ->
+                    async {
+                        states.[state.GameId] <- state
+                        return Ok()
+                    }
+        }

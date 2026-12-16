@@ -4,12 +4,14 @@ open System.Collections.Generic
 open Imperium.Gameplay
 
 type Context =
-    { Deps: GameplayDependencies
-      Events: ResizeArray<GameplayEvent>
-      Commands: ResizeArray<GameplayOutboundCommand>
-      Store: Dictionary<GameId, GameplayState>
-      GameId: GameId
-      GetGameplayStatus: unit -> GameplayStatusView option }
+    {
+        Deps: GameplayDependencies
+        Events: ResizeArray<GameplayEvent>
+        Commands: ResizeArray<GameplayOutboundCommand>
+        Store: Dictionary<GameId, GameplayState>
+        GameId: GameId
+        GetGameplayStatus: unit -> GameplayStatusView option
+    }
 
 module Context =
     let create gameId =
@@ -44,9 +46,11 @@ module Context =
             Gameplay.getGameplayStatus queryDeps { GameId = gameId }
             |> Async.RunSynchronously
 
-        { Deps = { Load = load; Commit = commit }
-          Events = events
-          Commands = commands
-          Store = store
-          GameId = gameId
-          GetGameplayStatus = getGameplayStatusForGame }
+        {
+            Deps = { Load = load; Commit = commit }
+            Events = events
+            Commands = commands
+            Store = store
+            GameId = gameId
+            GetGameplayStatus = getGameplayStatusForGame
+        }

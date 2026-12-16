@@ -8,21 +8,23 @@ open Imperium.Gameplay
 let tests =
     testList
         "Gameplay.PlayerId"
-        [ testCase "create rejects an empty guid" (fun () ->
-              Expect.isError (PlayerId.create Guid.Empty) "expected empty guid to be rejected")
+        [
+            testCase "create rejects an empty guid" (fun () ->
+                Expect.isError (PlayerId.create Guid.Empty) "expected empty guid to be rejected")
 
-          testCase "create accepts a non-empty guid and round-trips its value" (fun () ->
-              let guid = Guid.NewGuid()
-              let playerId = Expect.wantOk (PlayerId.create guid) "expected guid to be accepted"
-              Expect.equal (PlayerId.value playerId) guid "value should round-trip")
+            testCase "create accepts a non-empty guid and round-trips its value" (fun () ->
+                let guid = Guid.NewGuid()
+                let playerId = Expect.wantOk (PlayerId.create guid) "expected guid to be accepted"
+                Expect.equal (PlayerId.value playerId) guid "value should round-trip")
 
-          testCase "tryParse round-trips the canonical string" (fun () ->
-              let playerId = PlayerId.newId ()
+            testCase "tryParse round-trips the canonical string" (fun () ->
+                let playerId = PlayerId.newId ()
 
-              let parsed =
-                  Expect.wantOk (PlayerId.tryParse (PlayerId.toString playerId)) "expected string to parse"
+                let parsed =
+                    Expect.wantOk (PlayerId.tryParse (PlayerId.toString playerId)) "expected string to parse"
 
-              Expect.equal parsed playerId "parsed id should equal original")
+                Expect.equal parsed playerId "parsed id should equal original")
 
-          testCase "tryParse rejects an invalid string" (fun () ->
-              Expect.isError (PlayerId.tryParse "not-a-guid") "expected invalid string to be rejected") ]
+            testCase "tryParse rejects an invalid string" (fun () ->
+                Expect.isError (PlayerId.tryParse "not-a-guid") "expected invalid string to be rejected")
+        ]

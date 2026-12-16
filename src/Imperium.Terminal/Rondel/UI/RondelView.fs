@@ -27,14 +27,16 @@ module private RondelLayout =
 
     /// The 8 rondel spaces in clockwise order (index 0..7).
     let spaces =
-        [| Space.Investor
-           Space.Import
-           Space.ProductionOne
-           Space.ManeuverOne
-           Space.Taxation
-           Space.Factory
-           Space.ProductionTwo
-           Space.ManeuverTwo |]
+        [|
+            Space.Investor
+            Space.Import
+            Space.ProductionOne
+            Space.ManeuverOne
+            Space.Taxation
+            Space.Factory
+            Space.ProductionTwo
+            Space.ManeuverTwo
+        |]
 
     /// Display name for each space.
     let spaceName =
@@ -170,9 +172,11 @@ module private RondelLayout =
 type private SelectionMode = { Nation: string; Space: Space }
 
 type private RondelViewState =
-    { mutable CurrentGame: Id option
-      mutable Selection: SelectionMode option
-      mutable Positions: NationPositionView list option }
+    {
+        mutable CurrentGame: Id option
+        mutable Selection: SelectionMode option
+        mutable Positions: NationPositionView list option
+    }
 
 // ──────────────────────────────────────────────────────────────────────────
 // RondelCanvas — custom drawn view

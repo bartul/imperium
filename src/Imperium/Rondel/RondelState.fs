@@ -18,9 +18,11 @@ module PendingMovement =
         { Nation = nation; TargetSpace = targetSpace; BillingId = billingId }
 
     let toContract (pending: PendingMovement) : Contract.Rondel.PendingMovement =
-        { Nation = pending.Nation
-          TargetSpace = Space.toString pending.TargetSpace
-          BillingId = pending.BillingId |> RondelBillingId.value }
+        {
+            Nation = pending.Nation
+            TargetSpace = Space.toString pending.TargetSpace
+            BillingId = pending.BillingId |> RondelBillingId.value
+        }
 
     let fromContract (pending: Contract.Rondel.PendingMovement) : Result<PendingMovement, string> =
         result {
@@ -36,9 +38,11 @@ module RondelState =
             Error "Cannot create rondel state with zero nations."
         else
             Ok
-                { GameId = gameId
-                  NationPositions = nations |> Seq.map (fun nation -> nation, None) |> Map.ofSeq
-                  PendingMovements = Map.empty }
+                {
+                    GameId = gameId
+                    NationPositions = nations |> Seq.map (fun nation -> nation, None) |> Map.ofSeq
+                    PendingMovements = Map.empty
+                }
 
     let private requireNationInState nation (state: RondelState) : Result<RondelState, string> =
         if state.NationPositions |> Map.containsKey nation then
@@ -52,7 +56,8 @@ module RondelState =
             { currentState with
                 PendingMovements =
                     currentState.PendingMovements
-                    |> Map.add nation (PendingMovement.create nation targetSpace billingId) })
+                    |> Map.add nation (PendingMovement.create nation targetSpace billingId)
+            })
 
     let create gameId nations : RondelState =
         match createResult gameId nations with
@@ -80,13 +85,15 @@ module RondelState =
         | Error error -> failwith error
 
     let toContract (state: RondelState) : Contract.Rondel.RondelState =
-        { GameId = state.GameId |> Id.value
-          NationPositions =
-            state.NationPositions
-            |> Map.map (fun _ position -> position |> Option.map Space.toString)
-          PendingMovements =
-            state.PendingMovements
-            |> Map.map (fun _ pending -> PendingMovement.toContract pending) }
+        {
+            GameId = state.GameId |> Id.value
+            NationPositions =
+                state.NationPositions
+                |> Map.map (fun _ position -> position |> Option.map Space.toString)
+            PendingMovements =
+                state.PendingMovements
+                |> Map.map (fun _ pending -> PendingMovement.toContract pending)
+        }
 
     let fromContract (state: Contract.Rondel.RondelState) : Result<RondelState, string> =
         let nationPositions =

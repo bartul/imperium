@@ -57,13 +57,15 @@ type Specification<'ctx, 'seed, 'cmd, 'evt> =
 
 type SpecificationBuilder<'ctx, 'seed, 'cmd, 'evt>(name, defaultOn: (unit -> 'ctx) option) =
     member _.Yield _ =
-        { Name = name
-          On = defaultOn |> Option.defaultValue (fun () -> Unchecked.defaultof<_>)
-          GivenState = None
-          GivenActions = []
-          Preserve = false
-          Actions = []
-          Expectations = [] }
+        {
+            Name = name
+            On = defaultOn |> Option.defaultValue (fun () -> Unchecked.defaultof<_>)
+            GivenState = None
+            GivenActions = []
+            Preserve = false
+            Actions = []
+            Expectations = []
+        }
 
     [<CustomOperation("on")>]
     member _.On(spec, setup) = { spec with On = setup }

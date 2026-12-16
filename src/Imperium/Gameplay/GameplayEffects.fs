@@ -5,9 +5,11 @@ namespace Imperium.Gameplay
 // ──────────────────────────────────────────────────────────────────────────
 
 type GameplayEffects =
-    { State: GameplayState option
-      IntegrationEvents: GameplayEvent list
-      OutboundCommands: GameplayOutboundCommand list }
+    {
+        State: GameplayState option
+        IntegrationEvents: GameplayEvent list
+        OutboundCommands: GameplayOutboundCommand list
+    }
 
 module internal GameplayEffects =
     let none = { State = None; IntegrationEvents = []; OutboundCommands = [] }

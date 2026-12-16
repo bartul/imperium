@@ -58,8 +58,10 @@ module internal Movement =
         match outcome, state with
         | Rejected rejectedCommand, _ ->
             None,
-            [ MoveToActionSpaceRejected
-                  { GameId = rejectedCommand.GameId; Nation = rejectedCommand.Nation; Space = rejectedCommand.Space } ],
+            [
+                MoveToActionSpaceRejected
+                    { GameId = rejectedCommand.GameId; Nation = rejectedCommand.Nation; Space = rejectedCommand.Space }
+            ],
             []
         | Free(targetSpace, nation), Some state ->
             let newState = state |> RondelState.withNationPosition nation targetSpace

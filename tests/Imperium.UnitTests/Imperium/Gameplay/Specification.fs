@@ -22,7 +22,8 @@ let internal runner =
             Some(fun ctx ->
                 match ctx.Store.TryGetValue(ctx.GameId) with
                 | true, state -> Some state
-                | false, _ -> None) }
+                | false, _ -> None)
+    }
 
 // ────────────────────────────────────────────────────────────────────────────────
 // Specs
@@ -38,50 +39,52 @@ let private specifications =
 
     let spec = specOn (fun () -> Context.create gameId)
 
-    [ spec "starting a new game asks the rondel to set its starting positions" {
-          when_command (StartGame { GameId = gameId; Players = players [ Guid.NewGuid(); Guid.NewGuid() ] })
+    [
+        spec "starting a new game asks the rondel to set its starting positions" {
+            when_command (StartGame { GameId = gameId; Players = players [ Guid.NewGuid(); Guid.NewGuid() ] })
 
-          expect
-              "the rondel is asked to set its starting positions"
-              (assertRondelAskedToSetStartingPositions gameId NationId.all)
+            expect
+                "the rondel is asked to set its starting positions"
+                (assertRondelAskedToSetStartingPositions gameId NationId.all)
 
-          expect "no game events are published yet" assertNoEvents
-      }
+            expect "no game events are published yet" assertNoEvents
+        }
 
-      spec "rondel confirming starting positions completes setup" {
-          given_command (StartGame { GameId = gameId; Players = players [ Guid.NewGuid(); Guid.NewGuid() ] })
+        spec "rondel confirming starting positions completes setup" {
+            given_command (StartGame { GameId = gameId; Players = players [ Guid.NewGuid(); Guid.NewGuid() ] })
 
-          when_event (RondelPositionedAtStart { GameId = gameId })
+            when_event (RondelPositionedAtStart { GameId = gameId })
 
-          expect "the gameplay announces that setup is complete" (assertSetupCompleted gameId)
-          expect "no outbound commands are emitted" assertNoOutboundCommands
-      }
+            expect "the gameplay announces that setup is complete" (assertSetupCompleted gameId)
+            expect "no outbound commands are emitted" assertNoOutboundCommands
+        }
 
-      spec "rondel confirming starting positions again after setup is complete is ignored" {
-          given_command (StartGame { GameId = gameId; Players = players [ Guid.NewGuid(); Guid.NewGuid() ] })
-          given_event (RondelPositionedAtStart { GameId = gameId })
+        spec "rondel confirming starting positions again after setup is complete is ignored" {
+            given_command (StartGame { GameId = gameId; Players = players [ Guid.NewGuid(); Guid.NewGuid() ] })
+            given_event (RondelPositionedAtStart { GameId = gameId })
 
-          when_event (RondelPositionedAtStart { GameId = gameId })
+            when_event (RondelPositionedAtStart { GameId = gameId })
 
-          expect "no game events are published" assertNoEvents
-          expect "no outbound commands are emitted" assertNoOutboundCommands
-      }
+            expect "no game events are published" assertNoEvents
+            expect "no outbound commands are emitted" assertNoOutboundCommands
+        }
 
-      spec "rondel confirming starting positions for an unknown game is ignored" {
-          when_event (RondelPositionedAtStart { GameId = gameId })
+        spec "rondel confirming starting positions for an unknown game is ignored" {
+            when_event (RondelPositionedAtStart { GameId = gameId })
 
-          expect "no game events are published" assertNoEvents
-          expect "no outbound commands are emitted" assertNoOutboundCommands
-      }
+            expect "no game events are published" assertNoEvents
+            expect "no outbound commands are emitted" assertNoOutboundCommands
+        }
 
-      spec "starting an already-started game is ignored" {
-          given_command (StartGame { GameId = gameId; Players = players [ Guid.NewGuid(); Guid.NewGuid() ] })
+        spec "starting an already-started game is ignored" {
+            given_command (StartGame { GameId = gameId; Players = players [ Guid.NewGuid(); Guid.NewGuid() ] })
 
-          when_command (StartGame { GameId = gameId; Players = players [ Guid.NewGuid(); Guid.NewGuid() ] })
+            when_command (StartGame { GameId = gameId; Players = players [ Guid.NewGuid(); Guid.NewGuid() ] })
 
-          expect "the rondel is not asked again" assertNoOutboundCommands
-          expect "no game events are published" assertNoEvents
-      } ]
+            expect "the rondel is not asked again" assertNoOutboundCommands
+            expect "no game events are published" assertNoEvents
+        }
+    ]
 
 let markdown options filter rootPath =
     specifications
