@@ -94,7 +94,7 @@ Put DTOs in `src/Imperium/Contract/<Context>.fs`, in a module named for the cont
 
 Context code depends on shared primitives and contracts. The host supplies stores, publishers, and dispatch functions. Because the terminal hosts run in one process, they can translate domain messages directly. [Terminal Rondel host](../src/Imperium.Terminal/Rondel/Host.fs) · [Terminal composition root](../src/Imperium.Terminal/Program.fs)
 
-**Commit behavior belongs to the host.** Rondel’s terminal adapter saves the state when present, publishes integration events, then dispatches outbound commands. A failure stops the remaining steps. Earlier saves, publications, or dispatches may already have taken effect. [Terminal commit adapter](../src/Imperium.Terminal/Rondel/DirectCommit.fs)
+**Commit behavior belongs to the host.** Rondel’s terminal adapter saves the state when present, publishes integration events, then dispatches outbound commands. A failure stops the remaining steps. Earlier saves, publications, or dispatches may already have taken effect. [Terminal commit adapter](../src/Imperium.Terminal/Rondel/RondelDirectCommit.fs)
 
 ## Test structure
 
