@@ -60,7 +60,6 @@ let main args =
                     TerminalDirectCommitTests.tests
                     TerminalGameplayStoreTests.tests
                     TerminalRondelStoreTests.tests
-                    RondelDirectCommitTests.tests
                     RondelHostTests.tests
                     AccountingHostTests.tests
                 ]
