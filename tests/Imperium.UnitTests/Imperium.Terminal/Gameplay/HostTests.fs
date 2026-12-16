@@ -4,6 +4,7 @@ open System
 open System.Collections.Concurrent
 open Expecto
 open Imperium.Gameplay
+open Imperium.Primitives
 open Imperium.Rondel
 open Imperium.Terminal
 open Imperium.Terminal.Gameplay
@@ -81,4 +82,25 @@ let tests =
 
                 waitFor (fun () -> (host.Load command.GameId).IsSome)
                 Expect.isSome (host.Load command.GameId) "command should reach domain and persist"
+
+            testCase "wires outbound commands to dispatch thunk"
+            <| fun _ ->
+                let host = createGameplayHost ()
+                let command = startGameCommand ()
+
+                StartGame command |> host.Execute
+
+                waitFor (fun () -> not host.DispatchedCommands.IsEmpty)
+
+                let expected =
+                    SetToStartingPositions
+                        {
+                            GameId = Id(GameId.value command.GameId)
+                            Nations = set [ "Austria-Hungary"; "France"; "Germany"; "Great Britain"; "Italy"; "Russia" ]
+                        }
+
+                Expect.sequenceEqual
+                    host.DispatchedCommands
+                    [ expected ]
+                    "rondel should be asked to set starting positions for all nations"
         ]

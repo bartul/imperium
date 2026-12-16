@@ -381,8 +381,9 @@ let tests = testList "Accounting" (specifications |> List.map (SpecRunner.toExpe
     - load returns None for unknown game
     - save then load returns saved state
     - save overwrites existing state
-  - **Imperium.Terminal/Gameplay/HostTests.fs** (1 plumbing test with exponential backoff):
+  - **Imperium.Terminal/Gameplay/HostTests.fs** (2 plumbing tests with exponential backoff):
     - wires command execution to domain
+    - wires outbound commands to dispatch thunk
   - **Imperium.Terminal/Rondel/StoreTests.fs** (3 store tests):
     - load returns None for unknown game
     - save then load returns saved state
