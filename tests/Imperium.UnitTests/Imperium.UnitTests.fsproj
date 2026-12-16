@@ -41,6 +41,7 @@
     <Compile Include="Imperium/Rondel/Specs.fs" />
 
     <Compile Include="Imperium.Terminal/BusTests.fs" />
+    <Compile Include="Imperium.Terminal/DirectCommitTests.fs" />
     <Compile Include="Imperium.Terminal/Gameplay/StoreTests.fs" />
     <Compile Include="Imperium.Terminal/Rondel/StoreTests.fs" />
     <Compile Include="Imperium.Terminal/Rondel/DirectCommitTests.fs" />
