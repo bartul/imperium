@@ -1,5 +1,6 @@
 namespace Imperium.Terminal.Gameplay
 
+open Imperium
 open Imperium.Gameplay
 open Imperium.Primitives
 open Imperium.Rondel
@@ -30,7 +31,9 @@ module GameplayHost =
     // Internal Types
     // ──────────────────────────────────────────────────────────────────────────
 
-    type private HostMessage = Command of GameplayCommand
+    type private HostMessage =
+        | Command of GameplayCommand
+        | InboundEvent of GameplayInboundEvent
 
     // ──────────────────────────────────────────────────────────────────────────
     // Helpers
@@ -42,9 +45,23 @@ module GameplayHost =
             SetToStartingPositions
                 { GameId = Id(GameId.value cmd.GameId); Nations = cmd.Nations |> Set.map NationId.toString }
 
+    /// Converts Rondel events Gameplay cares about; returns None for events Gameplay ignores.
+    let private toInboundEvent (evt: RondelEvent) : Result<GameplayInboundEvent, string> option =
+        match evt with
+        | PositionedAtStart e ->
+            let contractEvent: Contract.Rondel.PositionedAtStart =
+                { GameId = Id.value e.GameId }
+
+            RondelPositionedAtStartInboundEvent.fromContract contractEvent
+            |> Result.map RondelPositionedAtStart
+            |> Some
+        | ActionDetermined _
+        | MoveToActionSpaceRejected _ -> None
+
     let private describeHostMessage =
         function
         | Command(StartGame _) -> "StartGame"
+        | InboundEvent(RondelPositionedAtStart _) -> "RondelPositionedAtStart"
 
     // ──────────────────────────────────────────────────────────────────────────
     // Factory
@@ -52,15 +69,19 @@ module GameplayHost =
 
     /// Creates a new GameplayHost with MailboxProcessor serialization
     let create (store: GameplayStore) (bus: IBus) (dispatchToRondel: DispatchToRondel) : GameplayHost =
-        let onMailboxError msg (ex: exn) =
+        let notify severity message =
             let notification: SystemNotification =
-                {
-                    Severity = NotificationSeverity.Error
-                    Source = NotificationSource.GameplayHost
-                    Message = $"Failed processing {describeHostMessage msg}: {ex.Message}"
-                }
+                { Severity = severity; Source = NotificationSource.GameplayHost; Message = message }
 
             bus.Publish notification
+
+        let onMailboxError msg (ex: exn) =
+            let severity =
+                match msg with
+                | Command _ -> NotificationSeverity.Error
+                | InboundEvent _ -> NotificationSeverity.Warning
+
+            notify severity $"Failed processing {describeHostMessage msg}: {ex.Message}"
 
         let dispatch outbound =
             toRondelCommand outbound |> dispatchToRondel ()
@@ -71,8 +92,18 @@ module GameplayHost =
         let processMessage =
             function
             | Command cmd -> Gameplay.execute deps cmd
+            | InboundEvent evt -> Gameplay.handle deps evt
 
         let mailbox = SupervisedMailbox.start processMessage onMailboxError
+
+        // Subscribe to Rondel events and convert the relevant ones to Gameplay inbound events
+        bus.Subscribe<RondelEvent>(fun evt ->
+            async {
+                match toInboundEvent evt with
+                | Some(Ok inbound) -> InboundEvent inbound |> mailbox.Post
+                | Some(Result.Error error) -> do! notify NotificationSeverity.Warning $"Ignored Rondel event: {error}"
+                | None -> ()
+            })
 
         {
             Execute = fun cmd -> async { Command cmd |> mailbox.Post }

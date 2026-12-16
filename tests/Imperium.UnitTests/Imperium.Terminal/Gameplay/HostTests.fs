@@ -53,6 +53,7 @@ let private createGameplayHost () =
     {|
         Execute = fun cmd -> host.Execute cmd |> Async.RunSynchronously
         Load = fun gameId -> store.Load gameId |> Async.RunSynchronously
+        PublishRondelEvent = fun (event: RondelEvent) -> bus.Publish event |> Async.RunSynchronously
         PublishedEvents = publishedEvents
         DispatchedCommands = dispatchedCommands
     |}
@@ -103,4 +104,27 @@ let tests =
                     host.DispatchedCommands
                     [ expected ]
                     "rondel should be asked to set starting positions for all nations"
+
+            testCase "wires rondel positioned-at-start to domain handler"
+            <| fun _ ->
+                let host = createGameplayHost ()
+                let command = startGameCommand ()
+
+                StartGame command |> host.Execute
+                waitFor (fun () -> (host.Load command.GameId).IsSome)
+
+                PositionedAtStart { GameId = Id(GameId.value command.GameId) }
+                |> host.PublishRondelEvent
+
+                let hasSetupCompleted () =
+                    host.PublishedEvents
+                    |> Seq.exists (function
+                        | :? GameplayEvent as event -> event = SetupCompleted { GameId = command.GameId }
+                        | _ -> false)
+
+                waitFor hasSetupCompleted
+                Expect.isTrue (hasSetupCompleted ()) "setup completion should be published to the bus"
+
+                let status = host.Load command.GameId |> Option.map _.Status
+                Expect.equal status (Some InPlay) "game should be in play after rondel setup"
         ]

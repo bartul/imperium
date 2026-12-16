@@ -131,7 +131,7 @@ Last verified: 2026-10-11
   ├── Gameplay/
   │   ├── Store.fs              # GameplayStore with InMemoryGameplayStore
   │   ├── GameplayDirectCommit.fs # One-line GameplayEffects wrapper over DirectCommit.create
-  │   └── Host.fs               # GameplayHost with MailboxProcessor; dispatches Rondel setup via DispatchToRondel thunk
+  │   └── Host.fs               # GameplayHost with MailboxProcessor; dispatches Rondel setup via DispatchToRondel thunk, subscribes to RondelEvent.PositionedAtStart
   ├── Rondel/
   │   ├── Store.fs              # RondelStore with InMemoryRondelStore
   │   ├── RondelDirectCommit.fs # One-line RondelEffects wrapper over DirectCommit.create
@@ -381,9 +381,10 @@ let tests = testList "Accounting" (specifications |> List.map (SpecRunner.toExpe
     - load returns None for unknown game
     - save then load returns saved state
     - save overwrites existing state
-  - **Imperium.Terminal/Gameplay/HostTests.fs** (2 plumbing tests with exponential backoff):
+  - **Imperium.Terminal/Gameplay/HostTests.fs** (3 plumbing tests with exponential backoff):
     - wires command execution to domain
     - wires outbound commands to dispatch thunk
+    - wires rondel positioned-at-start to domain handler
   - **Imperium.Terminal/Rondel/StoreTests.fs** (3 store tests):
     - load returns None for unknown game
     - save then load returns saved state
