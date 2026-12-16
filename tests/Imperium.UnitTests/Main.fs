@@ -57,6 +57,7 @@ let main args =
                     Gameplay.QuerySpecification.all
                     Rondel.tests
                     TerminalBusTests.tests
+                    TerminalGameplayStoreTests.tests
                     TerminalRondelStoreTests.tests
                     RondelDirectCommitTests.tests
                     RondelHostTests.tests
