@@ -93,7 +93,7 @@ Last verified: 2026-10-11
 - **Transformation modules** (`SetToStartingPositionsCommand`, `MoveCommand`): Named after domain command types; use `Result` monad to validate Contract inputs (GameId, Space names) and construct domain types
 - **Handler pipeline pattern**: Internal handlers in `Rondel/Handlers.fs` follow a `load state → execute pure logic → return effects` shape using `async {}` CE. The public routers (`Rondel.execute`, `Rondel.handle`) orchestrate the pipeline by collecting the returned effects and invoking `deps.Commit` exactly once per command/event. Internal handlers delegate to pure functions in dedicated files (`Movement.execute` in `Rondel/Movement.fs`, `SetToStartingPositions.execute` in `Rondel/Handlers.fs`, `OnInvoicePaid.handle` / `OnInvoicePaymentFailed.handle` in `Rondel/Invoices.fs`), preserving the separation between business rules and IO.
 - **Pure execution modules**: Each command/event has a corresponding `module internal` containing pure business logic (`Movement`, `SetToStartingPositions`, `OnInvoicePaid`, `OnInvoicePaymentFailed`). The `execute`/`handle` function in each module accepts command/event and state, returns `(state, events, commands)` tuple with no IO. The `Handlers` module lifts each tuple into a named `RondelEffects` record via its private `toEffects` helper. This enables testing business rules without mocking IO dependencies.
-- **Commit boundary**: `RondelEffects = { State; IntegrationEvents; OutboundCommands }` names the data shape returned by handlers; `CommitRondelEffects = RondelEffects -> Async<unit>` is the infrastructure-owned commit function. The terminal layer supplies the direct (non-durable) implementation via `RondelDirectCommit.create save publish dispatch` (`src/Imperium.Terminal/Rondel/RondelDirectCommit.fs`), a one-line wrapper over the shared generic `DirectCommit.create save publish dispatch state events commands` (`src/Imperium.Terminal/DirectCommit.fs`) that sequences save → publish → dispatch and propagates failures as exceptions. Future durable hosts plug their own outbox-backed commit into the same seam.
+- **Commit boundary**: `RondelEffects = { State; IntegrationEvents; OutboundCommands }` names the data shape returned by handlers; `CommitRondelEffects = RondelEffects -> Async<unit>` is the infrastructure-owned commit function. The terminal layer supplies the direct (non-durable) implementation via `RondelDirectCommit.create save publish dispatch` (`src/Imperium.Terminal/Rondel/DirectCommit.fs`), a one-line wrapper over the shared generic `DirectCommit.create save publish dispatch state events commands` (`src/Imperium.Terminal/DirectCommit.fs`) that sequences save → publish → dispatch and propagates failures as exceptions. Future durable hosts plug their own outbox-backed commit into the same seam.
 - **Record construction**: Use type annotation for contract state construction: `let newState : Contract.Rondel.RondelState = { GameId = ...; NationPositions = ...; PendingMovements = ... }`. F# records use `{ }` syntax directly, not `TypeName { }`.
 - **MoveOutcome type**: Internal discriminated union with named fields carrying complete context (targetSpace, distance, nation, rejectedCommand). All cases encapsulate necessary data, eliminating closure dependencies on outer scope variables for cleaner functional design.
 - **Decision chain**: Validates moves through `Decision` monad (`noMovesAllowedIfNotInitialized` → `noMovesAllowedForNationNotInGame` → `firstMoveIsFreeToAnyPosition` → `decideMovementOutcome`) producing `MoveOutcome`. Lives in `Rondel/Movement.fs`.
@@ -114,6 +114,7 @@ Last verified: 2026-10-11
 - See `docs/architecture.md` for full architecture and design decisions.
 - **Terminal app** (`Imperium.Terminal`): In-process app with Terminal.Gui v2 (version pinned in `src/Imperium.Terminal/Imperium.Terminal.fsproj`), MailboxProcessor hosting, in-memory store.
 - **Key patterns:**
+  - **File naming:** terminal files are named for their role inside the bounded-context folder (`Rondel/Host.fs`, `Gameplay/Store.fs`, `Gameplay/DirectCommit.fs`); the modules and types inside carry the context prefix (`RondelHost`, `InMemoryGameplayStore`, `GameplayDirectCommit`) so they stay unambiguous when several folders are opened together and never shadow the shared `Imperium.Terminal.DirectCommit`. This differs on purpose from the core library, where files are named after their type because one folder holds many types.
   - `IBus` interface for cross-bounded-context **events** (pub/sub with generic `Publish<'T>` and `Subscribe<'T>`); implementation uses `ConcurrentDictionary<Type, obj>` storing typed handler lists to avoid boxing events on publish
   - Thunk injection for cross-BC **commands** (breaks circular dependencies, type-safe direct calls)
   - Each hosted BC has a `Host` (`GameplayHost`, `RondelHost`, `AccountingHost`) with `Execute` entry point
@@ -130,11 +131,11 @@ Last verified: 2026-10-11
   ├── DirectCommit.fs           # Generic direct (non-durable) save → publish → dispatch commit adapter
   ├── Gameplay/
   │   ├── Store.fs              # GameplayStore with InMemoryGameplayStore
-  │   ├── GameplayDirectCommit.fs # One-line GameplayEffects wrapper over DirectCommit.create
+  │   ├── DirectCommit.fs       # GameplayDirectCommit: one-line GameplayEffects wrapper over DirectCommit.create
   │   └── Host.fs               # GameplayHost with MailboxProcessor; dispatches Rondel setup via DispatchToRondel thunk, subscribes to RondelEvent.PositionedAtStart, status query handler
   ├── Rondel/
   │   ├── Store.fs              # RondelStore with InMemoryRondelStore
-  │   ├── RondelDirectCommit.fs # One-line RondelEffects wrapper over DirectCommit.create
+  │   ├── DirectCommit.fs       # RondelDirectCommit: one-line RondelEffects wrapper over DirectCommit.create
   │   ├── Host.fs               # RondelHost with MailboxProcessor, event subscriptions, query handlers
   │   └── UI/
   │       └── RondelView.fs     # Stateless canvas grid with SelectionMode and shared RondelViewState (RondelLayout.mkAttr)
