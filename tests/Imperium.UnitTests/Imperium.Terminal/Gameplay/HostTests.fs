@@ -53,6 +53,7 @@ let private createGameplayHost () =
     {|
         Execute = fun cmd -> host.Execute cmd |> Async.RunSynchronously
         Load = fun gameId -> store.Load gameId |> Async.RunSynchronously
+        QueryStatus = fun query -> host.QueryStatus query |> Async.RunSynchronously
         PublishRondelEvent = fun (event: RondelEvent) -> bus.Publish event |> Async.RunSynchronously
         PublishedEvents = publishedEvents
         DispatchedCommands = dispatchedCommands
@@ -127,4 +128,19 @@ let tests =
 
                 let status = host.Load command.GameId |> Option.map _.Status
                 Expect.equal status (Some InPlay) "game should be in play after rondel setup"
+
+            testCase "wires queries to store"
+            <| fun _ ->
+                let host = createGameplayHost ()
+                let command = startGameCommand ()
+
+                StartGame command |> host.Execute
+                waitFor (fun () -> (host.Load command.GameId).IsSome)
+
+                let result = host.QueryStatus { GameId = command.GameId }
+
+                Expect.equal
+                    result
+                    (Some { GameId = command.GameId; InPlay = false; NumberOfPlayers = 2 })
+                    "query should read the game status from the store"
         ]

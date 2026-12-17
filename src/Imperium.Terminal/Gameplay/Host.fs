@@ -105,7 +105,17 @@ module GameplayHost =
                 | None -> ()
             })
 
+        let queryDeps: GameplayQueryDependencies =
+            {
+                LoadStatus =
+                    fun gameId ->
+                        async {
+                            let! state = store.Load gameId
+                            return state |> Option.map GameplayStatusProjection.fromState
+                        }
+            }
+
         {
             Execute = fun cmd -> async { Command cmd |> mailbox.Post }
-            QueryStatus = fun _ -> failwith "Not implemented."
+            QueryStatus = Gameplay.getGameplayStatus queryDeps
         }
