@@ -190,7 +190,7 @@ Before every commit, always run these steps in order:
 To launch the terminal app in a separate Ghostty window for visual review:
 
 ```bash
-open -na Ghostty.app --args --command="dotnet run --project src/Imperium.Terminal" --window-width=160 --window-height=50 --quit-after-last-window-closed=true
+open -na Ghostty.app --args --working-directory="$(git rev-parse --show-toplevel)" --command="dotnet run --project src/Imperium.Terminal" --window-width=160 --window-height=50 --quit-after-last-window-closed=true
 ```
 
 Use this as part of the inner development loop: make changes, launch for review, collect feedback, iterate.
