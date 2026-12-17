@@ -8,6 +8,7 @@ open Imperium.Primitives
 open Imperium.Rondel
 open Imperium.Terminal
 open Imperium.Terminal.Gameplay
+open Imperium.Terminal.Shell
 
 // ──────────────────────────────────────────────────────────────────────────
 // Test Helpers
@@ -25,7 +26,8 @@ let private waitFor (check: unit -> bool) =
 
     loop 5 12
 
-let private createGameplayHost () =
+/// Creates a host whose Rondel dispatch thunk records each command and answers with `dispatchOutcome`.
+let private createGameplayHostWith (dispatchOutcome: unit -> Result<unit, string>) =
     let publishedEvents = ConcurrentQueue<obj>()
     let dispatchedCommands = ConcurrentQueue<RondelCommand>()
     let innerBus = Bus.create ()
@@ -44,7 +46,7 @@ let private createGameplayHost () =
             fun cmd ->
                 async {
                     dispatchedCommands.Enqueue cmd
-                    return Ok()
+                    return dispatchOutcome ()
                 }
 
     let store = InMemoryGameplayStore.create ()
@@ -58,6 +60,8 @@ let private createGameplayHost () =
         PublishedEvents = publishedEvents
         DispatchedCommands = dispatchedCommands
     |}
+
+let private createGameplayHost () = createGameplayHostWith (fun () -> Ok())
 
 let private startGameCommand () =
     let players =
@@ -143,4 +147,35 @@ let tests =
                     result
                     (Some { GameId = command.GameId; InPlay = false; NumberOfPlayers = 2 })
                     "query should read the game status from the store"
+
+            testCase "keeps processing commands after a handler failure"
+            <| fun _ ->
+                let mutable shouldFail = true
+
+                let failOnce () =
+                    if shouldFail then
+                        shouldFail <- false
+                        Result.Error "dispatch failed"
+                    else
+                        Result.Ok()
+
+                let host = createGameplayHostWith failOnce
+                let firstCommand = startGameCommand ()
+                let secondCommand = startGameCommand ()
+
+                StartGame firstCommand |> host.Execute
+                StartGame secondCommand |> host.Execute
+
+                let hasMailboxErrorNotification () =
+                    host.PublishedEvents
+                    |> Seq.exists (function
+                        | :? SystemNotification as notification ->
+                            notification.Severity = NotificationSeverity.Error
+                            && notification.Source = NotificationSource.GameplayHost
+                            && notification.Message.Contains "StartGame"
+                        | _ -> false)
+
+                waitFor (fun () -> hasMailboxErrorNotification () && (host.Load secondCommand.GameId).IsSome)
+                Expect.isTrue (hasMailboxErrorNotification ()) "mailbox failure should publish a system notification"
+                Expect.isSome (host.Load secondCommand.GameId) "mailbox should continue processing later commands"
         ]
