@@ -4,9 +4,10 @@ open Terminal.Gui.App
 open Terminal.Gui.Input
 open Terminal.Gui.ViewBase
 open Terminal.Gui.Views
+open Imperium.Gameplay
 open Imperium.Primitives
-open Imperium.Rondel
 open Imperium.Terminal
+open Imperium.Terminal.Gameplay
 open Imperium.Terminal.Rondel
 open Imperium.Terminal.Rondel.UI
 open Imperium.Terminal.Accounting
@@ -17,8 +18,11 @@ open Imperium.Terminal.Accounting
 
 module App =
 
-    let defaultNations =
-        set [ "Austria-Hungary"; "Great Britain"; "Russia"; "Italy"; "Germany"; "France" ]
+    /// Display names of the six Great Powers taking part in every game.
+    let defaultNations = NationId.all |> Set.map NationId.toString
+
+    /// Number of generated players per new game until the shell has a player concept.
+    let defaultPlayerCount = 6
 
     // ──────────────────────────────────────────────────────────────────────────
     // Types
@@ -34,7 +38,13 @@ module App =
     // Main Application
     // ──────────────────────────────────────────────────────────────────────────
 
-    let create (app: IApplication) (rondelHost: RondelHost) (_accountingHost: AccountingHost) (bus: IBus) =
+    let create
+        (app: IApplication)
+        (gameplayHost: GameplayHost)
+        (rondelHost: RondelHost)
+        (_accountingHost: AccountingHost)
+        (bus: IBus)
+        =
         let state = { CurrentGameId = None; NationNames = [] }
 
         // Create views - positioned below menu bar (Y=1)
@@ -68,18 +78,23 @@ module App =
                 )
 
             if result.HasValue && result.Value = 0 then
-                let gameId = Id.newId ()
-                state.CurrentGameId <- Some gameId
-                state.NationNames <- defaultNations |> Set.toList |> List.sort
+                let players =
+                    List.init defaultPlayerCount (fun _ -> System.Guid.NewGuid())
+                    |> PlayerRoster.create
 
-                async {
-                    do!
-                        SetToStartingPositions { GameId = gameId; Nations = defaultNations }
-                        |> rondelHost.Execute
+                match players with
+                | Result.Error error -> MessageBox.ErrorQuery(app, "Error", error, "OK") |> ignore
+                | Ok players ->
+                    let gameId = GameId.newId ()
+                    let rondelGameId = Id(GameId.value gameId)
+                    state.CurrentGameId <- Some rondelGameId
+                    state.NationNames <- defaultNations |> Set.toList |> List.sort
 
-                    do! bus.Publish(NewGameStarted gameId)
-                }
-                |> Async.Start
+                    async {
+                        do! StartGame { GameId = gameId; Players = players } |> gameplayHost.Execute
+                        do! bus.Publish(NewGameStarted rondelGameId)
+                    }
+                    |> Async.Start
 
         let handleEndGame () =
             match state.CurrentGameId with
@@ -140,9 +155,9 @@ module App =
         top
 
     /// Run the application
-    let run (rondelHost: RondelHost) (accountingHost: AccountingHost) (bus: IBus) : unit =
+    let run (gameplayHost: GameplayHost) (rondelHost: RondelHost) (accountingHost: AccountingHost) (bus: IBus) : unit =
         use app = (Application.Create()).Init()
-        let top = create app rondelHost accountingHost bus
+        let top = create app gameplayHost rondelHost accountingHost bus
         app.Run top |> ignore
         top.Dispose()
         app.Dispose()

@@ -155,9 +155,17 @@ Internally uses `ConcurrentDictionary<Type, obj>` with generic `HandlerStore<'T>
 F# prohibits circular module references. Cross-BC command dispatch uses thunk injection with recursive lazy values at the composition root:
 
 ```fsharp
-let rec rondelHost: Lazy<RondelHost> =
+let rec gameplayHost: Lazy<GameplayHost> =
     lazy
-        (RondelHost.create store bus (fun () cmd ->
+        (GameplayHost.create gameplayStore bus (fun () cmd ->
+            async {
+                do! rondelHost.Value.Execute cmd
+                return Ok()
+            }))
+
+and rondelHost: Lazy<RondelHost> =
+    lazy
+        (RondelHost.create rondelStore bus (fun () cmd ->
             async {
                 do! accountingHost.Value.Execute cmd
                 return Ok()
@@ -165,6 +173,8 @@ let rec rondelHost: Lazy<RondelHost> =
 
 and accountingHost: Lazy<AccountingHost> = lazy (AccountingHost.create bus)
 ```
+
+New games start through Gameplay: the shell sends `StartGame` to `GameplayHost`, which dispatches the Rondel setup command through its thunk and completes setup when Rondel's `PositionedAtStart` event arrives on the bus.
 
 ### Events vs Commands
 

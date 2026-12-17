@@ -3,6 +3,7 @@ module Imperium.Terminal.Program
 #nowarn "40" // Recursive object references checked at runtime (intentional lazy pattern)
 
 open Imperium.Terminal
+open Imperium.Terminal.Gameplay
 open Imperium.Terminal.Rondel
 open Imperium.Terminal.Accounting
 open Imperium.Terminal.Shell
@@ -13,11 +14,20 @@ open Imperium.Terminal.Shell
 
 let private createHosts () =
     let bus = Bus.create ()
-    let store = InMemoryRondelStore.create ()
+    let gameplayStore = InMemoryGameplayStore.create ()
+    let rondelStore = InMemoryRondelStore.create ()
 
-    let rec rondelHost: Lazy<RondelHost> =
+    let rec gameplayHost: Lazy<GameplayHost> =
         lazy
-            (RondelHost.create store bus (fun () cmd ->
+            (GameplayHost.create gameplayStore bus (fun () cmd ->
+                async {
+                    do! rondelHost.Value.Execute cmd
+                    return Ok()
+                }))
+
+    and rondelHost: Lazy<RondelHost> =
+        lazy
+            (RondelHost.create rondelStore bus (fun () cmd ->
                 async {
                     do! accountingHost.Value.Execute cmd
                     return Ok()
@@ -26,10 +36,11 @@ let private createHosts () =
     and accountingHost: Lazy<AccountingHost> = lazy (AccountingHost.create bus)
 
     // Force initialization to fail fast on configuration errors
+    let gameplay = gameplayHost.Force()
     let rondel = rondelHost.Force()
     let accounting = accountingHost.Force()
 
-    rondel, accounting, bus
+    gameplay, rondel, accounting, bus
 
 // ──────────────────────────────────────────────────────────────────────────
 // Entry Point
@@ -37,6 +48,6 @@ let private createHosts () =
 
 [<EntryPoint>]
 let main _ =
-    let rondelHost, accountingHost, bus = createHosts ()
-    App.run rondelHost accountingHost bus
+    let gameplayHost, rondelHost, accountingHost, bus = createHosts ()
+    App.run gameplayHost rondelHost accountingHost bus
     0

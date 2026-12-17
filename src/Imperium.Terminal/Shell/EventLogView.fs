@@ -5,6 +5,7 @@ open System.Collections.ObjectModel
 open Terminal.Gui.App
 open Terminal.Gui.ViewBase
 open Imperium.Terminal
+open Imperium.Gameplay
 open Imperium.Rondel
 open Imperium.Accounting
 open Imperium.Primitives
@@ -21,6 +22,10 @@ module EventLogView =
         | PositionedAtStart _ -> "Rondel ready, nations at starting positions"
         | ActionDetermined e -> sprintf "%s next action is determined to be %A" e.Nation e.Action
         | MoveToActionSpaceRejected e -> sprintf "%s intended move to space %A REJECTED" e.Nation e.Space
+
+    let private formatGameplayEvent =
+        function
+        | SetupCompleted _ -> "Game setup completed, play can begin"
 
     let private formatAccountingEvent =
         function
@@ -51,6 +56,8 @@ module EventLogView =
 
                 if displayItems.Count > maxEntries then
                     displayItems.RemoveAt(displayItems.Count - 1))
+
+        bus.Subscribe<GameplayEvent>(fun event_ -> async { formatGameplayEvent event_ |> addEntry "Gameplay" })
 
         bus.Subscribe<RondelEvent>(fun event_ -> async { formatRondelEvent event_ |> addEntry "Rondel" })
 
