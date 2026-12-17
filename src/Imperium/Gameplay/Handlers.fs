@@ -6,10 +6,12 @@ module internal Handlers =
         | Some _ -> GameplayEffects.none
         | None ->
             let newState =
-                { GameId = command.GameId
-                  Status = InSetup
-                  Players = command.Players
-                  CompletedInitializations = Set.empty }
+                {
+                    GameId = command.GameId
+                    Status = InSetup
+                    Players = command.Players
+                    CompletedInitializations = Set.empty
+                }
 
             let newCommand =
                 SetRondelToStartingPositions { GameId = command.GameId; Nations = NationId.all }
@@ -22,6 +24,7 @@ module internal Handlers =
             GameplayEffects.create
                 { s with
                     Status = InPlay
-                    CompletedInitializations = s.CompletedInitializations |> Set.add GameInitialization.Rondel }
+                    CompletedInitializations = s.CompletedInitializations |> Set.add GameInitialization.Rondel
+                }
             |> GameplayEffects.withEvent (SetupCompleted { GameId = event.GameId })
         | _ -> GameplayEffects.none

@@ -21,29 +21,31 @@ let private specifications =
 
     let spec = specOn (fun () -> Context.create gameId)
 
-    [ spec "query gameplay status returns none for unknown game" {
-          expect "no gameplay status is returned" assertNoGameplayStatus
-      }
+    [
+        spec "query gameplay status returns none for unknown game" {
+            expect "no gameplay status is returned" assertNoGameplayStatus
+        }
 
-      spec "query gameplay status returns setup status after a game starts" {
-          given_command (StartGame { GameId = gameId; Players = players (List.init 3 (fun _ -> Guid.NewGuid())) })
+        spec "query gameplay status returns setup status after a game starts" {
+            given_command (StartGame { GameId = gameId; Players = players (List.init 3 (fun _ -> Guid.NewGuid())) })
 
-          expect "gameplay status is returned" assertGameplayStatus
-          expect "query result belongs to current game" (assertGameplayStatusForGameId gameId)
-          expect "game is not in play yet" (assertGameplayInPlay false)
-          expect "player count is returned" (assertGameplayPlayerCount 3)
-      }
+            expect "gameplay status is returned" assertGameplayStatus
+            expect "query result belongs to current game" (assertGameplayStatusForGameId gameId)
+            expect "game is not in play yet" (assertGameplayInPlay false)
+            expect "player count is returned" (assertGameplayPlayerCount 3)
+        }
 
-      spec "query gameplay status returns in-play status after rondel setup completes" {
-          given_command (StartGame { GameId = gameId; Players = players (List.init 4 (fun _ -> Guid.NewGuid())) })
+        spec "query gameplay status returns in-play status after rondel setup completes" {
+            given_command (StartGame { GameId = gameId; Players = players (List.init 4 (fun _ -> Guid.NewGuid())) })
 
-          given_event (RondelPositionedAtStart { GameId = gameId })
+            given_event (RondelPositionedAtStart { GameId = gameId })
 
-          expect "gameplay status is returned" assertGameplayStatus
-          expect "query result belongs to current game" (assertGameplayStatusForGameId gameId)
-          expect "game is in play" (assertGameplayInPlay true)
-          expect "player count is returned" (assertGameplayPlayerCount 4)
-      } ]
+            expect "gameplay status is returned" assertGameplayStatus
+            expect "query result belongs to current game" (assertGameplayStatusForGameId gameId)
+            expect "game is in play" (assertGameplayInPlay true)
+            expect "player count is returned" (assertGameplayPlayerCount 4)
+        }
+    ]
 
 let markdown options filter rootPath =
     specifications

@@ -22,9 +22,11 @@ module AccountingHost =
     let create (bus: IBus) : AccountingHost =
         let onMailboxError (cmd: AccountingCommand) (ex: exn) : Async<unit> =
             let notification: SystemNotification =
-                { Severity = NotificationSeverity.Error
-                  Source = NotificationSource.AccountingHost
-                  Message = $"Failed processing {describeCommand cmd}: {ex.Message}" }
+                {
+                    Severity = NotificationSeverity.Error
+                    Source = NotificationSource.AccountingHost
+                    Message = $"Failed processing {describeCommand cmd}: {ex.Message}"
+                }
 
             bus.Publish notification
 

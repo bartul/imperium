@@ -5,13 +5,15 @@ open Imperium.Rondel
 open Imperium.Primitives
 
 type Context =
-    { Deps: RondelDependencies
-      Events: ResizeArray<RondelEvent>
-      Commands: ResizeArray<RondelOutboundCommand>
-      Store: Dictionary<Id, RondelState>
-      GameId: Id
-      GetNationPositions: unit -> RondelPositionsView option
-      GetRondelOverview: unit -> RondelView option }
+    {
+        Deps: RondelDependencies
+        Events: ResizeArray<RondelEvent>
+        Commands: ResizeArray<RondelOutboundCommand>
+        Store: Dictionary<Id, RondelState>
+        GameId: Id
+        GetNationPositions: unit -> RondelPositionsView option
+        GetRondelOverview: unit -> RondelView option
+    }
 
 module Context =
     let create gameId =
@@ -43,10 +45,12 @@ module Context =
         let getRondelOverviewForGame () =
             Rondel.getRondelOverview queryDeps { GameId = gameId } |> Async.RunSynchronously
 
-        { Deps = { Load = load; Commit = commit }
-          Events = events
-          Commands = commands
-          Store = store
-          GameId = gameId
-          GetNationPositions = getNationPositionsForGame
-          GetRondelOverview = getRondelOverviewForGame }
+        {
+            Deps = { Load = load; Commit = commit }
+            Events = events
+            Commands = commands
+            Store = store
+            GameId = gameId
+            GetNationPositions = getNationPositionsForGame
+            GetRondelOverview = getRondelOverviewForGame
+        }

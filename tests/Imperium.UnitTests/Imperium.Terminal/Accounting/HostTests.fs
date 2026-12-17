@@ -42,7 +42,8 @@ let private createAccountingHost (publishAccountingEvent: AccountingEvent -> Asy
                         do! innerBus.Publish event
                 }
 
-            member _.Subscribe<'T>(handler: 'T -> Async<unit>) = innerBus.Subscribe<'T> handler }
+            member _.Subscribe<'T>(handler: 'T -> Async<unit>) = innerBus.Subscribe<'T> handler
+        }
 
     let host = AccountingHost.create bus
 
@@ -61,85 +62,87 @@ let private createAccountingHostWithDefaults () =
 let tests =
     testList
         "Terminal.AccountingHost"
-        [ testCase "wires command execution to domain"
-          <| fun _ ->
-              let host, _, _ = createAccountingHostWithDefaults ()
-              let gameId = Id.newId ()
-              let billingId = Id.newId ()
+        [
+            testCase "wires command execution to domain"
+            <| fun _ ->
+                let host, _, _ = createAccountingHostWithDefaults ()
+                let gameId = Id.newId ()
+                let billingId = Id.newId ()
 
-              ChargeNationForRondelMovement
-                  { GameId = gameId; Nation = "Austria"; Amount = Amount.unsafe 2; BillingId = billingId }
-              |> host.Execute
+                ChargeNationForRondelMovement
+                    { GameId = gameId; Nation = "Austria"; Amount = Amount.unsafe 2; BillingId = billingId }
+                |> host.Execute
 
-              // Command should execute without throwing
-              ()
+                // Command should execute without throwing
+                ()
 
-          testCase "publishes events to bus"
-          <| fun _ ->
-              let host, publishedEvents, _ = createAccountingHostWithDefaults ()
-              let gameId = Id.newId ()
-              let billingId = Id.newId ()
+            testCase "publishes events to bus"
+            <| fun _ ->
+                let host, publishedEvents, _ = createAccountingHostWithDefaults ()
+                let gameId = Id.newId ()
+                let billingId = Id.newId ()
 
-              ChargeNationForRondelMovement
-                  { GameId = gameId; Nation = "Austria"; Amount = Amount.unsafe 2; BillingId = billingId }
-              |> host.Execute
+                ChargeNationForRondelMovement
+                    { GameId = gameId; Nation = "Austria"; Amount = Amount.unsafe 2; BillingId = billingId }
+                |> host.Execute
 
-              waitFor (fun () -> publishedEvents.Count > 0)
+                waitFor (fun () -> publishedEvents.Count > 0)
 
-              let hasPaidEvent =
-                  publishedEvents
-                  |> Seq.exists (fun e ->
-                      match e with
-                      | :? AccountingEvent as evt ->
-                          match evt with
-                          | RondelInvoicePaid _ -> true
-                          | _ -> false
-                      | _ -> false)
+                let hasPaidEvent =
+                    publishedEvents
+                    |> Seq.exists (fun e ->
+                        match e with
+                        | :? AccountingEvent as evt ->
+                            match evt with
+                            | RondelInvoicePaid _ -> true
+                            | _ -> false
+                        | _ -> false)
 
-              Expect.isTrue hasPaidEvent "should publish RondelInvoicePaid AccountingEvent"
+                Expect.isTrue hasPaidEvent "should publish RondelInvoicePaid AccountingEvent"
 
-          testCase "keeps processing commands after a handler failure"
-          <| fun _ ->
-              let mutable shouldFail = true
+            testCase "keeps processing commands after a handler failure"
+            <| fun _ ->
+                let mutable shouldFail = true
 
-              let publishAccountingEvent (event: AccountingEvent) =
-                  async {
-                      if shouldFail then
-                          shouldFail <- false
-                          failwith "publish failed"
+                let publishAccountingEvent (event: AccountingEvent) =
+                    async {
+                        if shouldFail then
+                            shouldFail <- false
+                            failwith "publish failed"
 
-                      return ()
-                  }
+                        return ()
+                    }
 
-              let host, publishedEvents, _ = createAccountingHost publishAccountingEvent
+                let host, publishedEvents, _ = createAccountingHost publishAccountingEvent
 
-              let gameId = Id.newId ()
+                let gameId = Id.newId ()
 
-              ChargeNationForRondelMovement
-                  { GameId = gameId; Nation = "Austria"; Amount = Amount.unsafe 2; BillingId = Id.newId () }
-              |> host.Execute
+                ChargeNationForRondelMovement
+                    { GameId = gameId; Nation = "Austria"; Amount = Amount.unsafe 2; BillingId = Id.newId () }
+                |> host.Execute
 
-              ChargeNationForRondelMovement
-                  { GameId = gameId; Nation = "Austria"; Amount = Amount.unsafe 2; BillingId = Id.newId () }
-              |> host.Execute
+                ChargeNationForRondelMovement
+                    { GameId = gameId; Nation = "Austria"; Amount = Amount.unsafe 2; BillingId = Id.newId () }
+                |> host.Execute
 
-              let hasMailboxErrorNotification () =
-                  publishedEvents
-                  |> Seq.exists (function
-                      | :? SystemNotification as notification ->
-                          notification.Severity = NotificationSeverity.Error
-                          && notification.Source = NotificationSource.AccountingHost
-                          && notification.Message.Contains("ChargeNationForRondelMovement")
-                      | _ -> false)
+                let hasMailboxErrorNotification () =
+                    publishedEvents
+                    |> Seq.exists (function
+                        | :? SystemNotification as notification ->
+                            notification.Severity = NotificationSeverity.Error
+                            && notification.Source = NotificationSource.AccountingHost
+                            && notification.Message.Contains("ChargeNationForRondelMovement")
+                        | _ -> false)
 
-              let hasPublishedAccountingEvent () =
-                  publishedEvents
-                  |> Seq.filter (function
-                      | :? AccountingEvent -> true
-                      | _ -> false)
-                  |> Seq.length
-                  |> (=) 1
+                let hasPublishedAccountingEvent () =
+                    publishedEvents
+                    |> Seq.filter (function
+                        | :? AccountingEvent -> true
+                        | _ -> false)
+                    |> Seq.length
+                    |> (=) 1
 
-              waitFor (fun () -> hasMailboxErrorNotification () && hasPublishedAccountingEvent ())
-              Expect.isTrue (hasMailboxErrorNotification ()) "mailbox failure should publish a system notification"
-              Expect.isTrue (hasPublishedAccountingEvent ()) "mailbox should continue processing later commands" ]
+                waitFor (fun () -> hasMailboxErrorNotification () && hasPublishedAccountingEvent ())
+                Expect.isTrue (hasMailboxErrorNotification ()) "mailbox failure should publish a system notification"
+                Expect.isTrue (hasPublishedAccountingEvent ()) "mailbox should continue processing later commands"
+        ]

@@ -8,13 +8,15 @@ open Expecto
 
 /// Runner record - context-specific execution + optional state capture
 type SpecRunner<'ctx, 'seed, 'state, 'cmd, 'evt> =
-    { Execute: 'ctx -> 'cmd -> unit
-      Handle: 'ctx -> 'evt -> unit
-      ClearEvents: 'ctx -> unit
-      ClearCommands: 'ctx -> unit
-      SeedState: 'ctx -> 'seed -> unit
-      CaptureState: ('ctx -> 'state) option
-      FormatState: ('state -> string) option }
+    {
+        Execute: 'ctx -> 'cmd -> unit
+        Handle: 'ctx -> 'evt -> unit
+        ClearEvents: 'ctx -> unit
+        ClearCommands: 'ctx -> unit
+        SeedState: 'ctx -> 'seed -> unit
+        CaptureState: ('ctx -> 'state) option
+        FormatState: ('state -> string) option
+    }
 
 // ────────────────────────────────────────────────────────────────────────────────
 // SpecRunner Module
@@ -42,13 +44,15 @@ module SpecRunner =
         context
 
     let empty<'ctx, 'seed, 'state, 'cmd, 'evt> : SpecRunner<'ctx, 'seed, 'state, 'cmd, 'evt> =
-        { Execute = fun _ _ -> ()
-          Handle = fun _ _ -> ()
-          ClearEvents = fun _ -> ()
-          ClearCommands = fun _ -> ()
-          SeedState = fun _ _ -> ()
-          CaptureState = None
-          FormatState = None }
+        {
+            Execute = fun _ _ -> ()
+            Handle = fun _ _ -> ()
+            ClearEvents = fun _ -> ()
+            ClearCommands = fun _ -> ()
+            SeedState = fun _ _ -> ()
+            CaptureState = None
+            FormatState = None
+        }
 
     /// Shared execution primitive: runs a single expectation through the full spec flow
     /// and captures the outcome without rethrowing.
@@ -72,10 +76,12 @@ module SpecRunner =
             with ex ->
                 Failed ex
 
-        { Description = expectation.Description
-          InitialState = initialState
-          FinalState = finalState
-          Outcome = outcome }
+        {
+            Description = expectation.Description
+            InitialState = initialState
+            FinalState = finalState
+            Outcome = outcome
+        }
 
     /// Convert Specification to Expecto testList where each expectation is its own testCase.
     /// Each testCase runs the full on/when_ sequence independently for isolation.

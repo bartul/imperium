@@ -46,7 +46,7 @@ Last verified: 2026-10-11
   - `Imperium/Accounting/` — BC behavior specs in `namespace Imperium.UnitTests.Accounting`: `Context.fs` (type `Context` + companion `module Context.create`), `Assertions.fs`, `Specs.fs` (module `Imperium.UnitTests.Accounting.Specs`, hosts the private `runner` and `specifications`)
   - `Imperium/Gameplay/` — per-type unit tests (`GameIdTests.fs`, `NationIdTests.fs`, `PlayerIdTests.fs`, `PlayerRosterTests.fs`) plus CE-based behavior/query specs (`Context.fs`, `Assertions.fs`, `Specification.fs`, `QuerySpecification.fs`, in namespace `Imperium.UnitTests.Gameplay`); per-type test files carry the `Tests` suffix while their module names match the bare type (e.g. `module Imperium.UnitTests.Gameplay.GameId`)
   - `Imperium/Rondel/` — BC behavior specs in `namespace Imperium.UnitTests.Rondel`: `Board.fs` (`[<RequireQualifiedAccess>] Board.render` for state-as-board diagram), `Context.fs` (type `Context` + companion `module Context.create`), `Assertions.fs`, `Specs.fs` (module `Imperium.UnitTests.Rondel.Specs`, hosts the private `runner` and `specifications`)
-  - `Imperium.Terminal/` — mirrors `src/Imperium.Terminal` (`BusTests.fs`, `Rondel/StoreTests.fs`, `Rondel/DirectCommitTests.fs`, `Rondel/HostTests.fs`, `Accounting/HostTests.fs`)
+  - `Imperium.Terminal/` — mirrors `src/Imperium.Terminal` (`BusTests.fs`, `DirectCommitTests.fs`, `Gameplay/StoreTests.fs`, `Gameplay/HostTests.fs`, `Rondel/StoreTests.fs`, `Rondel/HostTests.fs`, `Accounting/HostTests.fs`)
   - `Main.fs` — entry point + native runner + markdown renderer; uses module abbreviations `Accounting = Imperium.UnitTests.Accounting.Specs` and `Rondel = Imperium.UnitTests.Rondel.Specs` so callers keep short BC names.
 - **Primitives module:** Foundational types with no `.fsi` file (intentionally public)
   - `Id` - Struct wrapping `Guid` with validation; provides `create`, `newId`, `value`, `toString`, `tryParse`, and mapper helpers
@@ -93,7 +93,7 @@ Last verified: 2026-10-11
 - **Transformation modules** (`SetToStartingPositionsCommand`, `MoveCommand`): Named after domain command types; use `Result` monad to validate Contract inputs (GameId, Space names) and construct domain types
 - **Handler pipeline pattern**: Internal handlers in `Rondel/Handlers.fs` follow a `load state → execute pure logic → return effects` shape using `async {}` CE. The public routers (`Rondel.execute`, `Rondel.handle`) orchestrate the pipeline by collecting the returned effects and invoking `deps.Commit` exactly once per command/event. Internal handlers delegate to pure functions in dedicated files (`Movement.execute` in `Rondel/Movement.fs`, `SetToStartingPositions.execute` in `Rondel/Handlers.fs`, `OnInvoicePaid.handle` / `OnInvoicePaymentFailed.handle` in `Rondel/Invoices.fs`), preserving the separation between business rules and IO.
 - **Pure execution modules**: Each command/event has a corresponding `module internal` containing pure business logic (`Movement`, `SetToStartingPositions`, `OnInvoicePaid`, `OnInvoicePaymentFailed`). The `execute`/`handle` function in each module accepts command/event and state, returns `(state, events, commands)` tuple with no IO. The `Handlers` module lifts each tuple into a named `RondelEffects` record via its private `toEffects` helper. This enables testing business rules without mocking IO dependencies.
-- **Commit boundary**: `RondelEffects = { State; IntegrationEvents; OutboundCommands }` names the data shape returned by handlers; `CommitRondelEffects = RondelEffects -> Async<unit>` is the infrastructure-owned commit function. The terminal layer supplies the direct (non-durable) implementation via `RondelDirectCommit.create save publish dispatch` (`src/Imperium.Terminal/Rondel/DirectCommit.fs`), which sequences save → publish → dispatch and propagates failures as exceptions. Future durable hosts plug their own outbox-backed commit into the same seam.
+- **Commit boundary**: `RondelEffects = { State; IntegrationEvents; OutboundCommands }` names the data shape returned by handlers; `CommitRondelEffects = RondelEffects -> Async<unit>` is the infrastructure-owned commit function. The terminal layer supplies the direct (non-durable) implementation via `RondelDirectCommit.create save publish dispatch` (`src/Imperium.Terminal/Rondel/DirectCommit.fs`), a one-line wrapper over the shared generic `DirectCommit.create save publish dispatch state events commands` (`src/Imperium.Terminal/DirectCommit.fs`) that sequences save → publish → dispatch and propagates failures as exceptions. Future durable hosts plug their own outbox-backed commit into the same seam.
 - **Record construction**: Use type annotation for contract state construction: `let newState : Contract.Rondel.RondelState = { GameId = ...; NationPositions = ...; PendingMovements = ... }`. F# records use `{ }` syntax directly, not `TypeName { }`.
 - **MoveOutcome type**: Internal discriminated union with named fields carrying complete context (targetSpace, distance, nation, rejectedCommand). All cases encapsulate necessary data, eliminating closure dependencies on outer scope variables for cleaner functional design.
 - **Decision chain**: Validates moves through `Decision` monad (`noMovesAllowedIfNotInitialized` → `noMovesAllowedForNationNotInGame` → `firstMoveIsFreeToAnyPosition` → `decideMovementOutcome`) producing `MoveOutcome`. Lives in `Rondel/Movement.fs`.
@@ -107,16 +107,17 @@ Last verified: 2026-10-11
 - Accounting public API: One router (`Accounting.execute` for commands) on the `[<RequireQualifiedAccess>] module Accounting` facade returns `Async<unit>` for implicit CancellationToken propagation; skeleton implementation for Phase 1.
 - Accounting internal structure: Stateless skeleton with no persistent state, split across `Accounting/AccountingCommand.fsi/.fs` (commands and command transformations), `Accounting/AccountingEvent.fsi/.fs` (events and event transformations), `Accounting/AccountingDependencies.fsi/.fs` (dependency types), `Accounting/Handlers.fs` (internal command handlers), and `Accounting/Accounting.fsi/.fs` (public facade). `Handlers.chargeNationForRondelMovement` auto-approves charges (immediately publishes `RondelInvoicePaid` event), `Handlers.voidRondelCharge` is no-op. Future implementation can add balance tracking, transaction history, and payment validation.
 - Gameplay public API: Two routers (`Gameplay.execute` for commands, `Gameplay.handle` for inbound events) plus one query handler (`Gameplay.getGameplayStatus`) on the `[<RequireQualifiedAccess>] module Gameplay` facade. Interface/model files are split across `GameId`, `NationId`, `PlayerId`, `PlayerRoster`, `GameplayCommand`, `GameplayOutboundCommand`, `GameplayEvent`, `GameplayInboundEvent`, `GameplayState`, `Projections`, `GameplayEffects`, `GameplayDependencies`, `Queries`, and facade files. Value types (`GameId`, `NationId`, `PlayerId`, `PlayerRoster` as `Set<PlayerId>`) and inbound transformations (`StartGameCommand.fromContract`, `RondelPositionedAtStartInboundEvent.fromContract`, both using the `result {}` CE) are implemented. `Gameplay.execute` handles the `StartGame` branch (emits `SetRondelToStartingPositions` with `NationId.all` for a new game; idempotent no-op for an already-started game), `Gameplay.handle` handles `RondelPositionedAtStart` (records Rondel setup completion, moves status to `InPlay`, and emits `SetupCompleted` once), `Gameplay.getGameplayStatus` returns a `GameplayStatusView option` through `GameplayQueryDependencies.LoadStatus`, and `SetRondelToStartingPositionsOutboundCommand.toContract` / `GameplayEvent.toContract` are implemented.
-- Terminal/Gameplay wiring gap: the Terminal composition root does not wire `Gameplay` yet; `App.handleNewGame` sends `SetToStartingPositions` directly to `RondelHost` instead of going through `Gameplay.execute (StartGame ...)`. Tracked in #142.
+- Terminal/Gameplay wiring (#142): the Terminal composition root wires `GameplayHost`; `App.handleNewGame` sends `StartGame` (with `App.defaultPlayerCount` = 6 generated players until the shell has a player concept) to `GameplayHost`, which dispatches `SetToStartingPositions` to `RondelHost`, handles the resulting `PositionedAtStart`, and publishes `SetupCompleted` (shown in the event log).
 - Tests use a per-BC context pattern: each BC's `Context.fs` defines a `Context` record (dependencies plus `ResizeArray` collections capturing events/commands) and a `Context.create` factory with in-memory dependencies; the spec module defines a private `{ SpecRunner.empty with ... }` runner whose `Execute`/`Handle` call the public facade routers synchronously via `Async.RunSynchronously`.
 
 ### Multi-Environment Architecture (Phase 1: Terminal App)
 - See `docs/architecture.md` for full architecture and design decisions.
 - **Terminal app** (`Imperium.Terminal`): In-process app with Terminal.Gui v2 (version pinned in `src/Imperium.Terminal/Imperium.Terminal.fsproj`), MailboxProcessor hosting, in-memory store.
 - **Key patterns:**
+  - **File naming:** terminal files are named for their role inside the bounded-context folder (`Rondel/Host.fs`, `Gameplay/Store.fs`, `Gameplay/DirectCommit.fs`); the modules and types inside carry the context prefix (`RondelHost`, `InMemoryGameplayStore`, `GameplayDirectCommit`) so they stay unambiguous when several folders are opened together and never shadow the shared `Imperium.Terminal.DirectCommit`. This differs on purpose from the core library, where files are named after their type because one folder holds many types.
   - `IBus` interface for cross-bounded-context **events** (pub/sub with generic `Publish<'T>` and `Subscribe<'T>`); implementation uses `ConcurrentDictionary<Type, obj>` storing typed handler lists to avoid boxing events on publish
   - Thunk injection for cross-BC **commands** (breaks circular dependencies, type-safe direct calls)
-  - Each hosted BC has a `Host` (`RondelHost`, `AccountingHost`) with `Execute` entry point; Gameplay has no host yet (#142)
+  - Each hosted BC has a `Host` (`GameplayHost`, `RondelHost`, `AccountingHost`) with `Execute` entry point
   - MailboxProcessor serializes commands/events per BC with fire-and-forget `Post` (no reply channel); queries bypass for direct store access
   - `SupervisedMailbox` centralizes per-message `try/with` so terminal hosts remain alive after individual handler failures; mailbox error handlers are `Async<unit>` and currently publish `SystemNotification` events through the bus
   - Domain events used directly (not contract types) since everything is in-process; `RondelBillingId.ofId` enables domain-to-domain event conversion without contract layer
@@ -127,9 +128,14 @@ Last verified: 2026-10-11
   src/Imperium.Terminal/
   ├── Bus.fs                    # IBus interface and factory
   ├── SupervisedMailbox.fs      # Shared mailbox supervision helper for terminal hosts
+  ├── DirectCommit.fs           # Generic direct (non-durable) save → publish → dispatch commit adapter
+  ├── Gameplay/
+  │   ├── Store.fs              # GameplayStore with InMemoryGameplayStore
+  │   ├── DirectCommit.fs       # GameplayDirectCommit: one-line GameplayEffects wrapper over DirectCommit.create
+  │   └── Host.fs               # GameplayHost with MailboxProcessor; dispatches Rondel setup via DispatchToRondel thunk, subscribes to RondelEvent.PositionedAtStart, status query handler
   ├── Rondel/
   │   ├── Store.fs              # RondelStore with InMemoryRondelStore
-  │   ├── DirectCommit.fs       # Direct (non-durable) RondelEffects commit adapter
+  │   ├── DirectCommit.fs       # RondelDirectCommit: one-line RondelEffects wrapper over DirectCommit.create
   │   ├── Host.fs               # RondelHost with MailboxProcessor, event subscriptions, query handlers
   │   └── UI/
   │       └── RondelView.fs     # Stateless canvas grid with SelectionMode and shared RondelViewState (RondelLayout.mkAttr)
@@ -138,12 +144,13 @@ Last verified: 2026-10-11
   ├── Shell/
   │   ├── UI.fs                 # Shared UI helpers (invokeOnMainThread, frameView, listView)
   │   ├── SystemEvent.fs        # UI lifecycle events plus SystemNotification types
-  │   ├── EventLogView.fs       # Bus-driven event log panel
-  │   └── App.fs                # Application layout, menu bar, keyboard shortcuts
-  └── Program.fs                # Entry point, wiring hosts and bus
+  │   ├── EventLogView.fs       # Bus-driven event log panel (Gameplay, Rondel, Accounting, System)
+  │   └── App.fs                # Application layout, menu bar, keyboard shortcuts; New Game starts via GameplayHost
+  └── Program.fs                # Entry point, wiring hosts (Gameplay → Rondel → Accounting) and bus
   ```
 - **Execute acknowledgment semantics (decision #74):** Host `Execute` methods use fire-and-forget `Post` — they return `Async<unit>` immediately after the command enters the mailbox queue (enqueue acknowledgment only). Callers do not await processing completion. Processing errors are caught by `SupervisedMailbox` and reported via `SystemNotification` events on the bus. This is intentional: the two-layer architecture validates inputs synchronously (transformation layer returns `Result`) before enqueue, so invalid commands never reach the mailbox. For the future web API, this means: transform contract → domain (400 on validation error), then `Execute` + return 202 Accepted. Completion acknowledgment is not provided and not needed.
 - **RondelHost implementation:** `SupervisedMailbox` processes `Command` and `InboundEvent` messages; subscribes to `AccountingEvent`; converts using `RondelBillingId.ofId`; dispatches to Accounting via thunk; queries call domain handlers directly. Mailbox failures publish `SystemNotification` with source `RondelHost`; severity is `Error` for command failures and `Warning` for inbound event failures (e.g., events targeting unknown/uninitialized games are expected in sandbox phase).
+- **GameplayHost implementation:** `SupervisedMailbox` processes `Command` and `InboundEvent` messages; subscribes to `RondelEvent` and converts `PositionedAtStart` via `RondelPositionedAtStartInboundEvent.fromContract` (other Rondel events are ignored; conversion errors publish a `Warning` notification); dispatches `SetRondelToStartingPositions` to Rondel via the `DispatchToRondel` thunk (nations mapped with `NationId.toString`); `QueryStatus` calls `Gameplay.getGameplayStatus` directly against the store. Mailbox failures publish `SystemNotification` with source `GameplayHost`; severity is `Error` for command failures and `Warning` for inbound event failures.
 - **AccountingHost implementation:** `SupervisedMailbox` processes commands; publishes `AccountingEvent` values directly to the bus for RondelHost subscriptions. Mailbox failures publish `SystemNotification` with source `AccountingHost`.
 - **Technology choices (terminal):** Terminal.Gui v2 (TUI framework with views, menu bars, keyboard/mouse support), direct function calls for in-process messaging.
 - **RondelView architecture:** Stateless `RondelCanvas` (zero mutable fields) reads from shared `RondelViewState` record with mutable fields (`CurrentGame`, `Selection`, `Positions`). `SelectionMode` record (`Nation` + `Space`) replaces separate selection tracking — single `Option` makes state transitions atomic. `SyncFocus()` method toggles canvas focus based on selection state. Navigation uses `RondelLayout.nextSpace`/`prevSpace` helpers. `onSpaceSelected: Space -> unit` callback replaces direct `RondelHost` dependency. Color scheme: Investor=Cyan, Import=Yellow, Production=Gray, Maneuver=Green, Taxation=BrightYellow, Factory=Blue. Emoji flags (🇦🇹🇫🇷🇩🇪🇬🇧🇮🇹🇷🇺) on nation abbreviations with `displayWidth` helper for correct terminal centering.
@@ -184,7 +191,7 @@ Before every commit, always run these steps in order:
 To launch the terminal app in a separate Ghostty window for visual review:
 
 ```bash
-open -na Ghostty.app --args --command="dotnet run --project src/Imperium.Terminal" --window-width=160 --window-height=50 --quit-after-last-window-closed=true
+open -na Ghostty.app --args --working-directory="$(git rev-parse --show-toplevel)" --command="dotnet run --project src/Imperium.Terminal" --window-width=160 --window-height=50 --quit-after-last-window-closed=true
 ```
 
 Use this as part of the inner development loop: make changes, launch for review, collect feedback, iterate.
@@ -372,11 +379,21 @@ let tests = testList "Accounting" (specifications |> List.map (SpecRunner.toExpe
     - different event types are isolated
     - failing subscriber does not block later subscribers
     - subscriber added during publish only affects later publishes
+  - **Imperium.Terminal/Gameplay/StoreTests.fs** (3 store tests):
+    - load returns None for unknown game
+    - save then load returns saved state
+    - save overwrites existing state
+  - **Imperium.Terminal/Gameplay/HostTests.fs** (5 plumbing tests with exponential backoff):
+    - wires command execution to domain
+    - wires outbound commands to dispatch thunk
+    - wires rondel positioned-at-start to domain handler
+    - wires queries to store
+    - keeps processing commands after a handler failure
   - **Imperium.Terminal/Rondel/StoreTests.fs** (3 store tests):
     - load returns None for unknown game
     - save then load returns saved state
     - save overwrites existing state
-  - **Imperium.Terminal/Rondel/DirectCommitTests.fs** (3 commit-adapter tests):
+  - **Imperium.Terminal/DirectCommitTests.fs** (3 generic commit-adapter tests; per-BC wrappers such as `RondelDirectCommit` are intentionally untested one-liners):
     - saves state, then publishes events, then dispatches commands
     - save Error stops the pipeline and skips publish and dispatch
     - dispatch Error surfaces after save and publish have completed

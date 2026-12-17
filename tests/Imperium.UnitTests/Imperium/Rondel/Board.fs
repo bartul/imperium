@@ -44,13 +44,19 @@ let private boardCellForPosition =
     | None -> StartCell
 
 let private boardRows =
-    [ [ SpaceCell Space.ManeuverTwo
-        SpaceCell Space.Investor
-        SpaceCell Space.Import ]
-      [ SpaceCell Space.ProductionTwo; StartCell; SpaceCell Space.ProductionOne ]
-      [ SpaceCell Space.Factory
-        SpaceCell Space.Taxation
-        SpaceCell Space.ManeuverOne ] ]
+    [
+        [
+            SpaceCell Space.ManeuverTwo
+            SpaceCell Space.Investor
+            SpaceCell Space.Import
+        ]
+        [ SpaceCell Space.ProductionTwo; StartCell; SpaceCell Space.ProductionOne ]
+        [
+            SpaceCell Space.Factory
+            SpaceCell Space.Taxation
+            SpaceCell Space.ManeuverOne
+        ]
+    ]
 
 let private addToken cell token tokensByCell =
     let existing = tokensByCell |> Map.tryFind cell |> Option.defaultValue []

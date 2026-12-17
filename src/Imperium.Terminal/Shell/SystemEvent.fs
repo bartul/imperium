@@ -15,6 +15,8 @@ type NotificationSeverity =
 type NotificationSource =
     /// Notification originated from the shell or application layer.
     | App
+    /// Notification originated from the Gameplay terminal host.
+    | GameplayHost
     /// Notification originated from the Rondel terminal host.
     | RondelHost
     /// Notification originated from the Accounting terminal host.

@@ -6,9 +6,11 @@ namespace Imperium.Gameplay
 
 /// Named effect shape returned by Gameplay handlers.
 type GameplayEffects =
-    { State: GameplayState option
-      IntegrationEvents: GameplayEvent list
-      OutboundCommands: GameplayOutboundCommand list }
+    {
+        State: GameplayState option
+        IntegrationEvents: GameplayEvent list
+        OutboundCommands: GameplayOutboundCommand list
+    }
 
 /// Internal builders for constructing and accumulating GameplayEffects in a pipeline style.
 module internal GameplayEffects =

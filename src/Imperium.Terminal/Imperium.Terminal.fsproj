@@ -6,7 +6,11 @@
   <ItemGroup>
     <Compile Include="Bus.fs" />
     <Compile Include="SupervisedMailbox.fs" />
+    <Compile Include="DirectCommit.fs" />
     <Compile Include="Shell/SystemEvent.fs" />
+    <Compile Include="Gameplay/Store.fs" />
+    <Compile Include="Gameplay/DirectCommit.fs" />
+    <Compile Include="Gameplay/Host.fs" />
     <Compile Include="Rondel/Store.fs" />
     <Compile Include="Rondel/DirectCommit.fs" />
     <Compile Include="Rondel/Host.fs" />

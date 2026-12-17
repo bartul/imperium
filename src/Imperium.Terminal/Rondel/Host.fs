@@ -44,10 +44,12 @@ module RondelHost =
         match outbound with
         | ChargeMovement cmd ->
             ChargeNationForRondelMovement
-                { GameId = cmd.GameId
-                  Nation = cmd.Nation
-                  Amount = cmd.Amount
-                  BillingId = Id(RondelBillingId.value cmd.BillingId) }
+                {
+                    GameId = cmd.GameId
+                    Nation = cmd.Nation
+                    Amount = cmd.Amount
+                    BillingId = Id(RondelBillingId.value cmd.BillingId)
+                }
         | VoidCharge cmd ->
             VoidRondelCharge { GameId = cmd.GameId; BillingId = Id(RondelBillingId.value cmd.BillingId) }
 
@@ -77,9 +79,11 @@ module RondelHost =
                 | InboundEvent _ -> NotificationSeverity.Warning
 
             let notification: SystemNotification =
-                { Severity = severity
-                  Source = NotificationSource.RondelHost
-                  Message = $"Failed processing {describeHostMessage msg}: {ex.Message}" }
+                {
+                    Severity = severity
+                    Source = NotificationSource.RondelHost
+                    Message = $"Failed processing {describeHostMessage msg}: {ex.Message}"
+                }
 
             bus.Publish notification
 
@@ -101,6 +105,8 @@ module RondelHost =
 
         let queryDeps: RondelQueryDependencies = { Load = store.Load }
 
-        { Execute = fun cmd -> async { Command cmd |> mailbox.Post }
-          QueryPositions = fun query -> Rondel.getNationPositions queryDeps query
-          QueryOverview = fun query -> Rondel.getRondelOverview queryDeps query }
+        {
+            Execute = fun cmd -> async { Command cmd |> mailbox.Post }
+            QueryPositions = fun query -> Rondel.getNationPositions queryDeps query
+            QueryOverview = fun query -> Rondel.getRondelOverview queryDeps query
+        }

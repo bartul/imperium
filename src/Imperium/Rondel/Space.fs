@@ -18,14 +18,16 @@ type Space =
 module Space =
     /// Spaces in clockwise board order for distance calculation.
     let private spacesInOrder =
-        [| Space.Investor
-           Space.Import
-           Space.ProductionOne
-           Space.ManeuverOne
-           Space.Taxation
-           Space.Factory
-           Space.ProductionTwo
-           Space.ManeuverTwo |]
+        [|
+            Space.Investor
+            Space.Import
+            Space.ProductionOne
+            Space.ManeuverOne
+            Space.Taxation
+            Space.Factory
+            Space.ProductionTwo
+            Space.ManeuverTwo
+        |]
 
     /// Calculate clockwise distance between two spaces.
     let distance fromSpace toSpace =

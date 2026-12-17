@@ -15,10 +15,12 @@ let private renderMarkdown (args: string array) =
     let rootPath = [ "Imperium" ]
 
     let sections =
-        [ Accounting.renderMarkdown opts filter rootPath
-          Gameplay.Specification.markdown opts filter rootPath
-          Gameplay.QuerySpecification.markdown opts filter rootPath
-          Rondel.renderMarkdown opts filter rootPath ]
+        [
+            Accounting.renderMarkdown opts filter rootPath
+            Gameplay.Specification.markdown opts filter rootPath
+            Gameplay.QuerySpecification.markdown opts filter rootPath
+            Rondel.renderMarkdown opts filter rootPath
+        ]
         |> List.choose id
 
     let title = $"## 📘{rootPath.[0]} Specification Based Tests"
@@ -37,26 +39,30 @@ let main args =
         let allTests =
             testList
                 "Imperium"
-                [ SpecificationTests.tests
-                  SpecRunnerTests.tests
-                  CollectionAssertTests.tests
-                  FilterTests.tests
-                  MarkdownTests.tests
-                  AccountingContractTests.tests
-                  GameplayContractTests.tests
-                  RondelContractTests.tests
-                  Accounting.tests
-                  Gameplay.GameId.tests
-                  Gameplay.NationId.tests
-                  Gameplay.PlayerId.tests
-                  Gameplay.PlayerRoster.tests
-                  Gameplay.Specification.all
-                  Gameplay.QuerySpecification.all
-                  Rondel.tests
-                  TerminalBusTests.tests
-                  TerminalRondelStoreTests.tests
-                  RondelDirectCommitTests.tests
-                  RondelHostTests.tests
-                  AccountingHostTests.tests ]
+                [
+                    SpecificationTests.tests
+                    SpecRunnerTests.tests
+                    CollectionAssertTests.tests
+                    FilterTests.tests
+                    MarkdownTests.tests
+                    AccountingContractTests.tests
+                    GameplayContractTests.tests
+                    RondelContractTests.tests
+                    Accounting.tests
+                    Gameplay.GameId.tests
+                    Gameplay.NationId.tests
+                    Gameplay.PlayerId.tests
+                    Gameplay.PlayerRoster.tests
+                    Gameplay.Specification.all
+                    Gameplay.QuerySpecification.all
+                    Rondel.tests
+                    TerminalBusTests.tests
+                    TerminalDirectCommitTests.tests
+                    TerminalGameplayStoreTests.tests
+                    GameplayHostTests.tests
+                    TerminalRondelStoreTests.tests
+                    RondelHostTests.tests
+                    AccountingHostTests.tests
+                ]
 
         runTestsWithCLIArgs [] args allTests

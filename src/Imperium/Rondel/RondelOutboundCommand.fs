@@ -17,10 +17,12 @@ and VoidChargeOutboundCommand = { GameId: Id; BillingId: RondelBillingId }
 
 module ChargeMovementOutboundCommand =
     let toContract (cmd: ChargeMovementOutboundCommand) : Contract.Accounting.ChargeNationForRondelMovementCommand =
-        { GameId = Id.value cmd.GameId
-          Nation = cmd.Nation
-          Amount = cmd.Amount
-          BillingId = RondelBillingId.value cmd.BillingId }
+        {
+            GameId = Id.value cmd.GameId
+            Nation = cmd.Nation
+            Amount = cmd.Amount
+            BillingId = RondelBillingId.value cmd.BillingId
+        }
 
 module VoidChargeOutboundCommand =
     let toContract (cmd: VoidChargeOutboundCommand) : Contract.Accounting.VoidRondelChargeCommand =

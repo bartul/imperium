@@ -17,12 +17,14 @@ type NationId =
 
 module NationId =
     let all =
-        [ NationId.Germany
-          NationId.GreatBritain
-          NationId.France
-          NationId.Russia
-          NationId.AustriaHungary
-          NationId.Italy ]
+        [
+            NationId.Germany
+            NationId.GreatBritain
+            NationId.France
+            NationId.Russia
+            NationId.AustriaHungary
+            NationId.Italy
+        ]
         |> Set.ofList
 
     let toString =
